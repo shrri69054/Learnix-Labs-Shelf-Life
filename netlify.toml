@@ -1,0 +1,12 @@
+# Netlify hosts the static frontend (static/index.html).
+# API calls (/api/*) are proxied to the Python backend hosted elsewhere (see render.yaml).
+
+[build]
+  publish = "static"
+
+# Replace YOUR-BACKEND.onrender.com with your real backend URL.
+[[redirects]]
+  from = "/api/*"
+  to = "https://YOUR-BACKEND.onrender.com/api/:splat"
+  status = 200
+  force = true

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShelfLife</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A5%9B%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f3f6f1; --surface:#ffffff; --ink:#1d2b24; --muted:#5c6b63; --line:#d7dfd8;
+  --brand:#1f6f50; --brand-ink:#ffffff;
+  --expired:#a61e2d; --urgent:#c8501d; --soon:#b88400; --ok:#2f7d4f;
+  --expired-bg:#fbe9eb; --urgent-bg:#fdeee5; --soon-bg:#fcf4dc; --ok-bg:#e8f3ec;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121a16; --surface:#1b2520; --ink:#e8efe9; --muted:#a2b0a7; --line:#2c3a33;
+    --brand:#5fc79a; --brand-ink:#0d1a13;
+    --expired:#ff8b97; --urgent:#ffa171; --soon:#f0c653; --ok:#7bd49f;
+    --expired-bg:#3a1c21; --urgent-bg:#3a2519; --soon-bg:#372f14; --ok-bg:#173225;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{padding:20px 16px 0;max-width:860px;margin:0 auto}
+h1{margin:0;font:700 1.9rem/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+.tag{color:var(--muted);margin:.25rem 0 0}
+nav{display:flex;gap:4px;margin:18px auto 0;max-width:860px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;color:var(--muted);font:inherit;cursor:pointer;white-space:nowrap}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brand);font-weight:600}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+section[hidden]{display:none}
+h2{font-size:1.15rem;margin:0 0 12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+button.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+textarea,input[type=text],input[type=number],input[type=date]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+textarea{min-height:130px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.muted{color:var(--muted);font-size:.92rem}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:6px 6px;text-align:left;vertical-align:middle}
+th{font-weight:600;font-size:.88rem;color:var(--muted);border-bottom:1px solid var(--line)}
+td.qty input{width:70px}
+.cards{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;border:1px solid var(--line);border-left-width:6px;border-radius:10px;background:var(--surface);padding:12px 14px}
+.card.expired{border-left-color:var(--expired);background:var(--expired-bg)}
+.card.urgent{border-left-color:var(--urgent);background:var(--urgent-bg)}
+.card.soon{border-left-color:var(--soon);background:var(--soon-bg)}
+.card.ok{border-left-color:var(--ok)}
+.card h3{margin:0;font-size:1.05rem}
+.badge{font-weight:700;font-size:.9rem}
+.expired .badge{color:var(--expired)} .urgent .badge{color:var(--urgent)} .soon .badge{color:var(--soon)} .ok .badge{color:var(--ok)}
+.actions{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+.actions button{font:inherit;font-size:.88rem;padding:5px 11px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font:700 1.9rem/1.1 Georgia,serif}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.error{background:var(--expired);color:#fff}
+.recipe h3{margin:0 0 4px;font-size:1.05rem}
+.chips span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 10px;margin:2px 4px 2px 0;font-size:.85rem}
+.chips .use{background:var(--urgent-bg);border-color:var(--urgent)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ShelfLife</h1>
+  <p class="tag">Know what to eat first. Throw less away.</p>
+</header>
+<nav role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="dashboard" aria-selected="true">Fridge</button>
+  <button role="tab" data-tab="add" aria-selected="false">Add items</button>
+  <button role="tab" data-tab="recipes" aria-selected="false">Use it first</button>
+  <button role="tab" data-tab="stats" aria-selected="false">Waste stats</button>
+</nav>
+<main>
+  <section id="tab-dashboard">
+    <div id="items" class="cards"></div>
+  </section>
+
+  <section id="tab-add" hidden>
+    <div class="panel">
+      <h2>Scan a receipt or label</h2>
+      <input type="file" id="file" accept="image/*">
+      <div class="row"><button class="btn" id="scanBtn">Scan photo</button></div>
+      <p class="muted">Scanning needs Tesseract or EasyOCR on the server. If it is not installed, paste the text below instead.</p>
+    </div>
+    <div class="panel">
+      <h2>Or paste receipt text</h2>
+      <textarea id="text" placeholder="MILK 1L x2  120.00&#10;BREAD EXP 05/12/2026  45.00"></textarea>
+      <div class="row"><button class="btn" id="parseBtn">Read text</button>
+      <button class="btn ghost" id="sampleBtn">Fill sample</button></div>
+    </div>
+    <div class="panel" id="draftPanel" hidden>
+      <h2>Check before saving</h2>
+      <p class="muted" id="draftNote"></p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Expires</th><th><span class="sr">Remove</span></th></tr></thead>
+        <tbody id="draftBody"></tbody>
+      </table></div>
+      <div class="row"><button class="btn" id="saveBtn">Save to fridge</button>
+      <button class="btn ghost" id="addRowBtn">Add a row</button></div>
+    </div>
+  </section>
+
+  <section id="tab-recipes" hidden><div id="recipes" class="cards"></div></section>
+  <section id="tab-stats" hidden><div id="stats"></div></section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let draft = [];
+let toastTimer = null;
+
+function toast(msg, isError) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "show" + (isError ? " error" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ""; }, 3500);
+}
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  if (!res.ok) {
+    let msg = res.statusText || "Request failed";
+    try {
+      const j = await res.json();
+      msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail);
+    } catch (e) { /* keep default message */ }
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+function showTab(name) {
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== "tab-" + name; });
+  if (name === "dashboard") loadItems();
+  if (name === "recipes") loadRecipes();
+  if (name === "stats") loadStats();
+}
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+function daysText(d) {
+  if (d < 0) return "Expired " + Math.abs(d) + (Math.abs(d) === 1 ? " day ago" : " days ago");
+  if (d === 0) return "Expires today";
+  return d + (d === 1 ? " day left" : " days left");
+}
+
+async function loadItems() {
+  const box = $("#items");
+  try {
+    const items = await api("/api/items");
+    if (!items.length) {
+      box.innerHTML = '<div class="panel">Your fridge is empty. Add items from a receipt to start tracking.</div>';
+      return;
+    }
+    box.innerHTML = items.map((i) => `
+      <div class="card ${esc(i.urgency)}">
+        <div><h3>${esc(i.name)} <span class="muted">\u00d7${esc(i.quantity)}</span></h3>
+          <div class="muted">${esc(i.category)} \u00b7 expires ${esc(i.expiry_date)}</div></div>
+        <div class="badge">${esc(daysText(i.days_left))}</div>
+        <div class="actions">
+          <button data-act="used" data-id="${esc(i.id)}">Used it</button>
+          <button data-act="wasted" data-id="${esc(i.id)}">Threw it away</button>
+          <button data-act="delete" data-id="${esc(i.id)}">Delete</button>
+        </div>
+      </div>`).join("");
+  } catch (e) { toast(e.message, true); }
+}
+
+$("#items").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button[data-act]");
+  if (!btn) return;
+  const id = btn.dataset.id, act = btn.dataset.act;
+  try {
+    if (act === "delete") await api("/api/items/" + id, { method: "DELETE" });
+    else await api("/api/items/" + id + "/" + act, { method: "POST" });
+    toast(act === "used" ? "Marked as used" : act === "wasted" ? "Marked as thrown away" : "Deleted");
+    loadItems();
+  } catch (e) { toast(e.message, true); }
+});
+
+function renderDraft() {
+  $("#draftPanel").hidden = false;
+  $("#draftBody").innerHTML = draft.map((it, i) => `
+    <tr>
+      <td><input type="text" aria-label="Item name" data-i="${i}" data-f="name" value="${esc(it.name)}"></td>
+      <td class="qty"><input type="number" min="1" max="999" aria-label="Quantity" data-i="${i}" data-f="quantity" value="${esc(it.quantity)}"></td>
+      <td><input type="date" aria-label="Expiry date" data-i="${i}" data-f="expiry_date" value="${esc(it.expiry_date)}"></td>
+      <td><button class="btn ghost" data-rm="${i}" aria-label="Remove ${esc(it.name)}">Remove</button></td>
+    </tr>`).join("");
+}
+$("#draftBody").addEventListener("input", (ev) => {
+  const el = ev.target;
+  if (el.dataset.i === undefined) return;
+  const it = draft[Number(el.dataset.i)];
+  it[el.dataset.f] = el.dataset.f === "quantity" ? Math.max(1, parseInt(el.value, 10) || 1) : el.value;
+});
+$("#draftBody").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-rm]");
+  if (!b) return;
+  draft.splice(Number(b.dataset.rm), 1);
+  renderDraft();
+});
+$("#addRowBtn").addEventListener("click", () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  draft.push({ name: "", category: null, quantity: 1, purchase_date: null, expiry_date: d.toISOString().slice(0, 10) });
+  renderDraft();
+});
+
+function setDraft(result) {
+  draft = result.items.map((i) => ({ name: i.name, category: i.category, quantity: i.quantity, purchase_date: i.purchase_date, expiry_date: i.expiry_date, source: i.expiry_source }));
+  if (!draft.length) { toast("No items found. Check the text or add rows manually.", true); }
+  const est = draft.filter((d) => d.source === "estimated").length;
+  $("#draftNote").textContent = est ? est + " expiry date(s) are estimates from typical shelf life. Change them if the pack shows a date." : "All expiry dates were read from the text.";
+  renderDraft();
+}
+
+$("#parseBtn").addEventListener("click", async () => {
+  const text = $("#text").value.trim();
+  if (!text) { toast("Paste some receipt text first.", true); return; }
+  try {
+    setDraft(await api("/api/parse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }));
+  } catch (e) { toast(e.message, true); }
+});
+
+$("#scanBtn").addEventListener("click", async () => {
+  const f = $("#file").files[0];
+  if (!f) { toast("Choose a photo first.", true); return; }
+  const btn = $("#scanBtn");
+  btn.disabled = true; btn.textContent = "Scanning...";
+  try {
+    const fd = new FormData();
+    fd.append("file", f);
+    const result = await api("/api/scan", { method: "POST", body: fd });
+    $("#text").value = result.text || "";
+    setDraft(result);
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = "Scan photo"; }
+});
+
+$("#sampleBtn").addEventListener("click", () => {
+  $("#text").value = ["FRESH MART", "Date: " + new Date().toLocaleDateString("en-GB"), "AMUL BTR 500G   275.00", "MILK 1L x2   120.00", "TOMATO 1kg 40.00", "BREAD EXP " + new Date(Date.now() + 3 * 864e5).toLocaleDateString("en-GB") + "  45.00", "SUBTOTAL 480.00", "TOTAL 480.00"].join("\n");
+});
+
+$("#saveBtn").addEventListener("click", async () => {
+  const valid = draft.filter((d) => d.name.trim());
+  if (!valid.length) { toast("Add at least one item with a name.", true); return; }
+  try {
+    const r = await api("/api/items", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(valid.map((d) => ({ name: d.name.trim(), category: d.category, quantity: d.quantity, purchase_date: d.purchase_date, expiry_date: d.expiry_date || null }))) });
+    toast("Saved " + r.saved + " item(s)");
+    draft = []; $("#draftPanel").hidden = true; $("#text").value = "";
+    showTab("dashboard");
+  } catch (e) { toast(e.message, true); }
+});
+
+async function loadRecipes() {
+  const box = $("#recipes");
+  try {
+    const list = await api("/api/recipes");
+    if (!list.length) {
+      box.innerHTML = '<div class="panel">No recipe matches yet. Items that expire within 5 days will show ideas here.</div>';
+      return;
+    }
+    box.innerHTML = list.map((r) => `
+      <div class="panel recipe">
+        <h3>${esc(r.name)}</h3>
+        <div class="chips">${r.uses_expiring.map((x) => `<span class="use">${esc(x)}</span>`).join("")}${r.have.filter((x) => !r.uses_expiring.includes(x)).map((x) => `<span>${esc(x)}</span>`).join("")}</div>
+        <p>${esc(r.steps)}</p>
+        ${r.missing.length ? `<p class="muted">You still need: ${esc(r.missing.join(", "))}</p>` : '<p class="muted">You have everything.</p>'}
+      </div>`).join("");
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadStats() {
+  try {
+    const s = await api("/api/stats");
+    $("#stats").innerHTML = `<div class="stat-grid">
+      <div class="stat"><b>${esc(s.used)}</b>Used this month</div>
+      <div class="stat"><b>${esc(s.wasted)}</b>Thrown away this month</div>
+      <div class="stat"><b>${s.saved_rate === null ? "-" : esc(s.saved_rate) + "%"}</b>Food saved</div>
+      <div class="stat"><b>${esc(s.expiring_soon)}</b>Expiring within 5 days</div>
+      <div class="stat"><b>${esc(s.expired)}</b>Already expired</div></div>`;
+  } catch (e) { toast(e.message, true); }
+}
+
+showTab("dashboard");
+</script>
+</body>
+</html>
